@@ -67,11 +67,11 @@ async function askModel(env, model, prompt, timeoutMs) {
   }
 }
 
-// 기본 모델이 바쁘거나(503), 사용량이 찼거나(429), 늦으면 가벼운 모델로 한 번 더 시도해요.
+// 기본 모델이 바쁘거나(503), 사용량이 찼거나(429), 늦으면 다른 모델로 한 번 더 시도해요.
 // 무료 사용량은 모델마다 따로라서, 이렇게 하면 무료로 할 수 있는 판 수도 늘어나요.
 async function callGemini(env, prompt) {
-  const primary = env.GEMINI_MODEL || 'gemini-flash-latest';
-  const backup = env.GEMINI_BACKUP_MODEL === 'none' ? '' : env.GEMINI_BACKUP_MODEL || 'gemini-flash-lite-latest';
+  const primary = env.GEMINI_MODEL || 'gemini-flash-lite-latest';
+  const backup = env.GEMINI_BACKUP_MODEL === 'none' ? '' : env.GEMINI_BACKUP_MODEL || 'gemini-flash-latest';
   const models = backup && backup !== primary ? [primary, backup] : [primary];
   let last;
   for (let i = 0; i < models.length; i++) {
@@ -93,7 +93,7 @@ export default {
 
     if (request.method === 'OPTIONS') return new Response(null, { status: allowed ? 204 : 403, headers: cors });
     if (request.method === 'GET' && url.pathname === '/health') {
-      return json({ ok: true, configured: !!env.GEMINI_API_KEY, model: env.GEMINI_MODEL || 'gemini-flash-latest', thinking: env.GEMINI_THINKING || 'low' }, 200, cors);
+      return json({ ok: true, configured: !!env.GEMINI_API_KEY, model: env.GEMINI_MODEL || 'gemini-flash-lite-latest', thinking: env.GEMINI_THINKING || 'low' }, 200, cors);
     }
     if (request.method !== 'POST' || url.pathname !== '/generate') return json({ error: 'not_found' }, 404, cors);
     if (!allowed) return json({ error: 'forbidden_origin' }, 403, cors);

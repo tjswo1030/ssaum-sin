@@ -34,7 +34,7 @@ npm run dev
 | Claude (내장) | Claude 아티팩트에서 열었을 때만 보여요. 키 없이 Claude가 생성해요 |
 | Claude API | 내 Anthropic API 키 사용. 기본 모델 `claude-opus-5-5`, 공식 SDK(`@anthropic-ai/sdk`) 사용 |
 | OpenAI | 내 OpenAI 키 사용. 기본 모델 `gpt-5-mini` (설정에서 변경 가능) |
-| Gemini | 내 Google AI Studio 키 사용. 기본 모델 `gemini-flash-latest` (설정에서 변경 가능) |
+| Gemini | 내 Google AI Studio 키 사용. 기본 모델 `gemini-flash-lite-latest` (설정에서 변경 가능) |
 
 - AI 응답은 그대로 쓰지 않고 `src/lib/normalize.js`에서 값 범위를 맞추고, 빠진 부분은 데모 모드 결과로 채워요.
 - 판결과 멘탈 게이지가 어긋나지 않게, 패자는 마지막 일격에 정확히 0이 되고 승자가 가장 많이 남도록 피해량을 다듬어요.

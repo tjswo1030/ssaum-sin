@@ -11,7 +11,7 @@ export const PROVIDERS = {
   builtin: { label: 'Claude (내장)', needsKey: false },
   anthropic: { label: 'Claude API', needsKey: true, defaultModel: 'claude-opus-5-5', keyHint: 'sk-ant-...' },
   openai: { label: 'OpenAI', needsKey: true, defaultModel: 'gpt-5-mini', keyHint: 'sk-...' },
-  gemini: { label: 'Gemini', needsKey: true, defaultModel: 'gemini-flash-latest', keyHint: 'AIza...' },
+  gemini: { label: 'Gemini', needsKey: true, defaultModel: 'gemini-flash-lite-latest', keyHint: 'AIza...' },
 };
 
 const MODERN_CLAUDE = /^claude-(opus-5|fable-5|mythos-5|sonnet-5-5|haiku-5-5)/;

@@ -5,6 +5,7 @@ Gemini 키는 서버에만 있고, 사이트 코드에는 들어가지 않습니
 
 - `POST /generate` : `{ type: 'fighters', config, players }` 또는 `{ type: 'battle', config, fighters, round }` → `{ text }`
 - `GET /health` : 키가 등록됐는지 확인
+- 기본 모델은 `gemini-flash-lite-latest`이고, 바쁘거나 사용량이 차면 `gemini-flash-latest`로 한 번 더 시도합니다.
 - 같은 IP에서 1분에 8번까지만 받습니다. (`wrangler.toml`의 `[[ratelimits]]`)
 - 요청은 `ALLOWED_ORIGINS`에 있는 사이트에서 온 것만 받습니다.
 
