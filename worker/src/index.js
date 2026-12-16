@@ -70,7 +70,7 @@ export default {
 
     if (request.method === 'OPTIONS') return new Response(null, { status: allowed ? 204 : 403, headers: cors });
     if (request.method === 'GET' && url.pathname === '/health') {
-      return json({ ok: true, configured: !!env.GEMINI_API_KEY, model: env.GEMINI_MODEL || 'gemini-flash-latest' }, 200, cors);
+      return json({ ok: true, configured: !!env.GEMINI_API_KEY, model: env.GEMINI_MODEL || 'gemini-flash-latest', thinking: env.GEMINI_THINKING || 'low' }, 200, cors);
     }
     if (request.method !== 'POST' || url.pathname !== '/generate') return json({ error: 'not_found' }, 404, cors);
     if (!allowed) return json({ error: 'forbidden_origin' }, 403, cors);
