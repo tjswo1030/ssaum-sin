@@ -84,16 +84,19 @@ jobs:
         run: |
           url=$(grep -oE 'https://[a-zA-Z0-9.-]+\.workers\.dev' deploy.log | head -1)
           [ -z "$url" ] && exit 0
-          sleep 20
-          curl -s "$url/health"; echo
+          # 주소가 새로 생기면 보안 인증서 준비에 몇 분 걸릴 수 있어서 기다려요.
+          for i in $(seq 1 30); do
+            if curl -fsS "$url/health"; then echo; break; fi
+            echo "서버 준비 중... ($i)"; sleep 20
+          done
           body='{"type":"fighters","config":{"topic":"탕수육은 부먹이냐 찍먹이냐","mood":"factbomb"},"players":[{"name":"민수","claim":"부먹이 진리","bio":"군대 얘기 많이 함"},{"name":"지영","claim":"찍먹이 정답","bio":"안경 씀"}]}'
-          code=$(curl -s -o out.json -w '%{http_code} %{time_total}s' -X POST "$url/generate" -H 'Origin: https://tjswo1030.github.io' -H 'Content-Type: application/json' --data "$body")
+          code=$(curl -s --max-time 60 -o out.json -w '%{http_code} %{time_total}s' -X POST "$url/generate" -H 'Origin: https://tjswo1030.github.io' -H 'Content-Type: application/json' --data "$body")
           echo "HTTP $code"
           head -c 300 out.json; echo; grep -o '"model":"[^"]*"' out.json || true
           echo "캐릭터 생성 테스트: HTTP $code" >> "$GITHUB_STEP_SUMMARY"
           fighters='[{"name":"민수","claim":"부먹이 진리","bio":"군대 얘기 많이 함","title":"부먹 병장","personality":"군대식 억지","speech":"다나까","catchphrase":"소스는 부어야 제맛","stats":{"logic":50,"shameless":80,"factbomb":60,"mental":90}},{"name":"지영","claim":"찍먹이 정답","bio":"안경 씀","title":"찍먹 교수","personality":"논리파","speech":"차분함","catchphrase":"근거를 대 보세요","stats":{"logic":90,"shameless":40,"factbomb":80,"mental":60}}]'
           body2="{\"type\":\"battle\",\"config\":{\"topic\":\"탕수육은 부먹이냐 찍먹이냐\",\"mood\":\"factbomb\"},\"fighters\":$fighters,\"round\":1}"
-          code2=$(curl -s -o out2.json -w '%{http_code} %{time_total}s' -X POST "$url/generate" -H 'Origin: https://tjswo1030.github.io' -H 'Content-Type: application/json' --data "$body2")
+          code2=$(curl -s --max-time 60 -o out2.json -w '%{http_code} %{time_total}s' -X POST "$url/generate" -H 'Origin: https://tjswo1030.github.io' -H 'Content-Type: application/json' --data "$body2")
           echo "battle HTTP $code2"
           head -c 300 out2.json; echo; grep -o '"model":"[^"]*"' out2.json || true
           echo "배틀 대본 테스트: HTTP $code2" >> "$GITHUB_STEP_SUMMARY"
