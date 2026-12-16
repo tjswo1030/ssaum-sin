@@ -127,3 +127,15 @@ export function cleanFighters(list) {
     };
   });
 }
+
+// Gemini 요청 본문. 생각(thinking)을 길게 하면 응답이 몇 분씩 걸려서 'low'로 낮춰요.
+// 모델이 그 설정을 모르면 thinkingLevel 없이 한 번 더 보내요.
+export function geminiBody(prompt, thinkingLevel = 'low') {
+  const generationConfig = { responseMimeType: 'application/json' };
+  if (thinkingLevel) generationConfig.thinkingConfig = { thinkingLevel };
+  return JSON.stringify({
+    systemInstruction: { parts: [{ text: SYSTEM }] },
+    contents: [{ role: 'user', parts: [{ text: prompt }] }],
+    generationConfig,
+  });
+}

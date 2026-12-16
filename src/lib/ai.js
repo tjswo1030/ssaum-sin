@@ -1,6 +1,6 @@
 // 실제 AI 호출: Claude API(공식 SDK), OpenAI, Gemini, 그리고 Claude 아티팩트 내장 AI.
 // 키는 브라우저에서 각 AI 회사 서버로만 바로 전송돼요.
-import { SYSTEM, parseJson, cleanConfig, cleanPlayers, cleanFighters } from './prompts.js';
+import { SYSTEM, parseJson, cleanConfig, cleanPlayers, cleanFighters, geminiBody } from './prompts.js';
 import { AI_PROXY_URL } from '../config.js';
 
 export { fighterPrompt, battlePrompt } from './prompts.js';
@@ -68,15 +68,14 @@ async function callOpenAI({ key, model, prompt }) {
 }
 
 async function callGemini({ key, model, prompt }) {
-  const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
-    body: JSON.stringify({
-      systemInstruction: { parts: [{ text: SYSTEM }] },
-      contents: [{ role: 'user', parts: [{ text: prompt }] }],
-      generationConfig: { responseMimeType: 'application/json' },
-    }),
-  });
+  const send = (level) =>
+    fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
+      body: geminiBody(prompt, level),
+    });
+  let res = await send('low');
+  if (res.status === 400) res = await send(null);
   if (!res.ok) throw new Error(`Gemini 오류: ${await readError(res)}`);
   const j = await res.json();
   return (j?.candidates?.[0]?.content?.parts || []).map((p) => p.text || '').join('');
@@ -102,6 +101,7 @@ export class FreeAIUnavailable extends Error {
 }
 
 // 사용량이 끝났거나 서버가 죽었으면 잠시 서버를 안 부르고 바로 데모 모드로 가요.
+const SERVER_TIMEOUT = 40_000;
 let pausedUntil = 0;
 function pause(ms, message) {
   pausedUntil = Date.now() + ms;
@@ -124,8 +124,10 @@ export async function askServer(type, payload) {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(body),
+        signal: AbortSignal.timeout(SERVER_TIMEOUT),
       });
-    } catch {
+    } catch (e) {
+      if (e?.name === 'TimeoutError') throw pause(60_000, '무료 AI 응답이 너무 늦어요.');
       throw pause(60_000, '무료 AI 서버에 연결하지 못했어요.');
     }
     if (res.status === 429) {

@@ -85,7 +85,7 @@ jobs:
           url=$(grep -oE 'https://[a-zA-Z0-9.-]+\.workers\.dev' deploy.log | head -1)
           [ -z "$url" ] && exit 0
           body='{"type":"fighters","config":{"topic":"탕수육은 부먹이냐 찍먹이냐","mood":"factbomb"},"players":[{"name":"민수","claim":"부먹이 진리","bio":"군대 얘기 많이 함"},{"name":"지영","claim":"찍먹이 정답","bio":"안경 씀"}]}'
-          code=$(curl -s -o out.json -w '%{http_code}' -X POST "$url/generate" -H 'Origin: https://tjswo1030.github.io' -H 'Content-Type: application/json' --data "$body")
+          code=$(curl -s -o out.json -w '%{http_code} %{time_total}s' -X POST "$url/generate" -H 'Origin: https://tjswo1030.github.io' -H 'Content-Type: application/json' --data "$body")
           echo "HTTP $code"
           head -c 600 out.json; echo
           echo "생성 테스트: HTTP $code" >> "$GITHUB_STEP_SUMMARY"

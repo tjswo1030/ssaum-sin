@@ -1,7 +1,7 @@
 // 싸움의 신 무료 AI 서버.
 // 사이트가 보낸 게임 정보로 프롬프트를 직접 만들어 Gemini에 보내요.
 // 아무 질문이나 받아 주지 않기 때문에, 이 주소가 공짜 Gemini 창구로 쓰일 수 없어요.
-import { SYSTEM, fighterPrompt, battlePrompt, cleanConfig, cleanPlayers, cleanFighters } from '../../src/lib/prompts.js';
+import { fighterPrompt, battlePrompt, cleanConfig, cleanPlayers, cleanFighters, geminiBody } from '../../src/lib/prompts.js';
 
 const MAX_BODY = 20000;
 
@@ -38,15 +38,16 @@ function buildPrompt(body) {
 
 async function callGemini(env, prompt) {
   const model = env.GEMINI_MODEL || 'gemini-flash-latest';
-  const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', 'x-goog-api-key': env.GEMINI_API_KEY },
-    body: JSON.stringify({
-      systemInstruction: { parts: [{ text: SYSTEM }] },
-      contents: [{ role: 'user', parts: [{ text: prompt }] }],
-      generationConfig: { responseMimeType: 'application/json' },
-    }),
-  });
+  const level = env.GEMINI_THINKING === 'none' ? null : env.GEMINI_THINKING || 'low';
+  const send = (lv) =>
+    fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': env.GEMINI_API_KEY },
+      body: geminiBody(prompt, lv),
+    });
+  let res = await send(level);
+  // 모델이 thinkingLevel 설정을 받지 않으면 설정 없이 다시 보내요.
+  if (res.status === 400 && level) res = await send(null);
   if (res.status === 429) return { status: 429, error: 'quota' };
   if (!res.ok) {
     const detail = await res.text().catch(() => '');
