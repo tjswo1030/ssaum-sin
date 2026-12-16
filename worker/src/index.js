@@ -52,7 +52,9 @@ async function callGemini(env, prompt) {
   if (!res.ok) {
     const detail = await res.text().catch(() => '');
     console.log('gemini error', res.status, detail.slice(0, 500));
-    return { status: 502, error: 'upstream' };
+    let reason = '';
+    try { reason = JSON.parse(detail)?.error?.status || ''; } catch { /* 무시 */ }
+    return { status: 502, error: 'upstream', upstream: res.status, reason };
   }
   const data = await res.json();
   const text = (data?.candidates?.[0]?.content?.parts || []).map((p) => p.text || '').join('');
@@ -93,7 +95,7 @@ export default {
 
     try {
       const r = await callGemini(env, prompt);
-      if (r.status !== 200) return json({ error: r.error }, r.status, cors);
+      if (r.status !== 200) return json({ error: r.error, upstream: r.upstream, reason: r.reason }, r.status, cors);
       return json({ text: r.text }, 200, cors);
     } catch (e) {
       console.log('worker error', String(e));
