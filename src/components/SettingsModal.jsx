@@ -1,11 +1,12 @@
 import { motion } from 'framer-motion';
 import { X, KeyRound, Check } from 'lucide-react';
-import { PROVIDERS } from '../lib/ai.js';
+import { PROVIDERS, hasFreeAI } from '../lib/ai.js';
 import { Button } from './ui.jsx';
 
-const ORDER = ['auto', 'mock', 'builtin', 'anthropic', 'openai', 'gemini'];
+const ORDER = ['auto', 'server', 'mock', 'builtin', 'anthropic', 'openai', 'gemini'];
 const DESC = {
-  auto: '내장 Claude를 쓸 수 있으면 쓰고, 아니면 데모 모드로 해요.',
+  auto: '쓸 수 있는 AI를 알아서 골라요. 아무것도 없으면 데모 모드로 해요.',
+  server: '이 사이트에 연결된 무료 AI(Gemini)예요. 키가 필요 없고, 하루 사용량을 다 쓰면 자동으로 데모 모드로 바뀌어요.',
   mock: '키 없이 바로! 입력한 내용을 반영한 미리 짜인 대사로 싸워요.',
   builtin: 'Claude 아티팩트에서 열었을 때만 쓸 수 있어요. 키가 필요 없어요.',
   anthropic: '내 Anthropic API 키로 Claude가 캐릭터와 대본을 써요.',
@@ -44,7 +45,7 @@ export default function SettingsModal({ settings, setSettings, builtinAvailable,
         <div className="grid gap-2">
           {ORDER.map((id) => {
             const label = id === 'auto' ? '자동' : PROVIDERS[id].label;
-            const disabled = id === 'builtin' && !builtinAvailable;
+            const disabled = (id === 'builtin' && !builtinAvailable) || (id === 'server' && !hasFreeAI());
             const on = settings.provider === id;
             return (
               <button
@@ -59,7 +60,7 @@ export default function SettingsModal({ settings, setSettings, builtinAvailable,
                 <span>
                   <span className="block font-bold">
                     {label}
-                    {id === 'builtin' && builtinAvailable && <span className="ml-2 rounded bg-hot px-1.5 py-0.5 text-[11px] text-ink">추천</span>}
+                    {((id === 'builtin' && builtinAvailable) || (id === 'server' && hasFreeAI() && !builtinAvailable)) && <span className="ml-2 rounded bg-hot px-1.5 py-0.5 text-[11px] text-ink">추천</span>}
                   </span>
                   <span className="block text-[13px] text-mute">{disabled ? '지금 화면에서는 쓸 수 없어요.' : DESC[id]}</span>
                 </span>

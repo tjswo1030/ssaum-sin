@@ -1,0 +1,19 @@
+# 싸움의 신 무료 AI 서버 (Cloudflare Worker)
+name = "ssaum-sin-ai"
+main = "src/index.js"
+compatibility_date = "2025-09-01"
+
+[vars]
+# 쓸 Gemini 모델. 무료 등급에서 안 되면 Cloudflare 대시보드나 여기서 바꿔요.
+GEMINI_MODEL = "gemini-flash-latest"
+# 요청을 받아 줄 사이트 주소 (쉼표로 여러 개)
+ALLOWED_ORIGINS = "https://tjswo1030.github.io,http://localhost:5173,http://localhost:4173"
+
+# 같은 IP에서 1분에 보낼 수 있는 요청 수 제한 (한 판에 요청 2번)
+[[ratelimits]]
+name = "LIMITER"
+namespace_id = "1001"
+
+  [ratelimits.simple]
+  limit = 8
+  period = 60

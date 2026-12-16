@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AnimatePresence, MotionConfig } from 'framer-motion';
+import { AnimatePresence, MotionConfig, motion } from 'framer-motion';
+import { Info } from 'lucide-react';
 import Header from './components/Header.jsx';
 import SettingsModal from './components/SettingsModal.jsx';
 import Lobby from './components/Lobby.jsx';
@@ -30,6 +31,8 @@ export default function App() {
   const [genError, setGenError] = useState('');
   const [scriptState, setScriptState] = useState({ script: null, error: '' });
   const [waiting, setWaiting] = useState(false);
+  const [notice, setNotice] = useState('');
+  const noticeTimer = useRef(null);
   const genReq = useRef(0);
   const scriptReq = useRef(0);
 
@@ -50,15 +53,21 @@ export default function App() {
     window.scrollTo({ top: 0 });
   }, [phase]);
 
+  const showNotice = useCallback((msg) => {
+    setNotice(msg);
+    clearTimeout(noticeTimer.current);
+    noticeTimer.current = setTimeout(() => setNotice(''), 4500);
+  }, []);
+
   const prefetchScript = useCallback(
     (fs, r, eng) => {
       const id = ++scriptReq.current;
       setScriptState({ script: null, error: '' });
-      createBattle({ engine: eng, fighters: fs, config, round: r })
+      createBattle({ engine: eng, fighters: fs, config, round: r, onNotice: showNotice })
         .then((script) => id === scriptReq.current && setScriptState({ script, error: '' }))
         .catch((e) => id === scriptReq.current && setScriptState({ script: null, error: e?.message || String(e) }));
     },
-    [config],
+    [config, showNotice],
   );
 
   const makeFighters = useCallback(
@@ -67,7 +76,7 @@ export default function App() {
       setGenError('');
       setPhase('generating');
       try {
-        const fs = await createFighters({ engine: eng, players, config, round: 1 });
+        const fs = await createFighters({ engine: eng, players, config, round: 1, onNotice: showNotice });
         if (id !== genReq.current) return;
         setFighters(fs);
         setRound(1);
@@ -168,6 +177,22 @@ export default function App() {
           )}
           {phase === 'result' && scriptState.script && (
             <Result key={`result-${round}`} fighters={fighters} script={scriptState.script} config={config} onRematch={onRematch} onHome={goHome} />
+          )}
+        </AnimatePresence>
+
+        <AnimatePresence>
+          {notice && (
+            <motion.div
+              className="fixed inset-x-4 top-16 z-50 mx-auto flex max-w-md items-start gap-2 rounded-xl border-[3px] border-black bg-panel2 px-4 py-3 text-[14px] font-bold shadow-[0_5px_0_#000]"
+              initial={{ y: -20, opacity: 0 }}
+              animate={{ y: 0, opacity: 1 }}
+              exit={{ y: -20, opacity: 0 }}
+              role="status"
+              onClick={() => setNotice('')}
+            >
+              <Info size={18} className="mt-0.5 shrink-0 text-hot" />
+              {notice}
+            </motion.div>
           )}
         </AnimatePresence>
 
