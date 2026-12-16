@@ -8,6 +8,8 @@ compatibility_date = "2025-09-01"
 GEMINI_MODEL = "gemini-flash-latest"
 # 생각 단계 수준. 기본(설정 없음)은 응답이 몇 분씩 걸려서 low로 둬요. none이면 설정을 안 보내요.
 GEMINI_THINKING = "low"
+# 기본 모델이 바쁘거나 사용량이 찼을 때 쓸 가벼운 모델 (none이면 안 씀)
+GEMINI_BACKUP_MODEL = "gemini-flash-lite-latest"
 # 요청을 받아 줄 사이트 주소 (쉼표로 여러 개)
 ALLOWED_ORIGINS = "https://tjswo1030.github.io,http://localhost:5173,http://localhost:4173"
 

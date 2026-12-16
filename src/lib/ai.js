@@ -101,7 +101,7 @@ export class FreeAIUnavailable extends Error {
 }
 
 // 사용량이 끝났거나 서버가 죽었으면 잠시 서버를 안 부르고 바로 데모 모드로 가요.
-const SERVER_TIMEOUT = 40_000;
+const SERVER_TIMEOUT = 55_000;
 let pausedUntil = 0;
 function pause(ms, message) {
   pausedUntil = Date.now() + ms;

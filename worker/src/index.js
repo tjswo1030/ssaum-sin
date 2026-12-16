@@ -36,30 +36,51 @@ function buildPrompt(body) {
   throw new Error('type');
 }
 
-async function callGemini(env, prompt) {
-  const model = env.GEMINI_MODEL || 'gemini-flash-latest';
+// 한 모델에 한 번 요청. 생각 단계 설정을 거부하면 설정 없이 다시 보내요.
+async function askModel(env, model, prompt, timeoutMs) {
   const level = env.GEMINI_THINKING === 'none' ? null : env.GEMINI_THINKING || 'low';
+  const signal = AbortSignal.timeout(timeoutMs);
   const send = (lv) =>
     fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'x-goog-api-key': env.GEMINI_API_KEY },
       body: geminiBody(prompt, lv),
+      signal,
     });
-  let res = await send(level);
-  // 모델이 thinkingLevel 설정을 받지 않으면 설정 없이 다시 보내요.
-  if (res.status === 400 && level) res = await send(null);
-  if (res.status === 429) return { status: 429, error: 'quota' };
-  if (!res.ok) {
-    const detail = await res.text().catch(() => '');
-    console.log('gemini error', res.status, detail.slice(0, 500));
-    let reason = '';
-    try { reason = JSON.parse(detail)?.error?.status || ''; } catch { /* 무시 */ }
-    return { status: 502, error: 'upstream', upstream: res.status, reason };
+  try {
+    let res = await send(level);
+    if (res.status === 400 && level) res = await send(null);
+    if (!res.ok) {
+      const detail = await res.text().catch(() => '');
+      console.log('gemini error', model, res.status, detail.slice(0, 300));
+      let reason = '';
+      try { reason = JSON.parse(detail)?.error?.status || ''; } catch { /* 무시 */ }
+      return { ok: false, upstream: res.status, reason };
+    }
+    const data = await res.json();
+    const text = (data?.candidates?.[0]?.content?.parts || []).map((p) => p.text || '').join('');
+    if (!text) return { ok: false, upstream: 200, reason: data?.candidates?.[0]?.finishReason || 'EMPTY' };
+    return { ok: true, text, model };
+  } catch (e) {
+    console.log('gemini fetch failed', model, String(e));
+    return { ok: false, upstream: 0, reason: e?.name === 'TimeoutError' ? 'TIMEOUT' : 'FETCH_FAILED' };
   }
-  const data = await res.json();
-  const text = (data?.candidates?.[0]?.content?.parts || []).map((p) => p.text || '').join('');
-  if (!text) return { status: 502, error: 'empty' };
-  return { status: 200, text };
+}
+
+// 기본 모델이 바쁘거나(503), 사용량이 찼거나(429), 늦으면 가벼운 모델로 한 번 더 시도해요.
+// 무료 사용량은 모델마다 따로라서, 이렇게 하면 무료로 할 수 있는 판 수도 늘어나요.
+async function callGemini(env, prompt) {
+  const primary = env.GEMINI_MODEL || 'gemini-flash-latest';
+  const backup = env.GEMINI_BACKUP_MODEL === 'none' ? '' : env.GEMINI_BACKUP_MODEL || 'gemini-flash-lite-latest';
+  const models = backup && backup !== primary ? [primary, backup] : [primary];
+  let last;
+  for (let i = 0; i < models.length; i++) {
+    last = await askModel(env, models[i], prompt, i === 0 && models.length > 1 ? 25_000 : 20_000);
+    if (last.ok) return { status: 200, text: last.text, model: last.model };
+    if (last.upstream === 400 || last.upstream === 403) break; // 요청이나 키 문제는 다른 모델로도 안 돼요
+  }
+  if (last.upstream === 429) return { status: 429, error: 'quota' };
+  return { status: 502, error: 'upstream', upstream: last.upstream, reason: last.reason };
 }
 
 export default {
@@ -96,7 +117,7 @@ export default {
     try {
       const r = await callGemini(env, prompt);
       if (r.status !== 200) return json({ error: r.error, upstream: r.upstream, reason: r.reason }, r.status, cors);
-      return json({ text: r.text }, 200, cors);
+      return json({ text: r.text, model: r.model }, 200, cors);
     } catch (e) {
       console.log('worker error', String(e));
       return json({ error: 'upstream' }, 502, cors);
